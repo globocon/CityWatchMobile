@@ -295,25 +295,32 @@
                                                                     <!-- Shift Info (Vertical Stack like Web UI) -->
                                                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
                                                                         <!-- All Sites (P9 Issue 54): the shift's site; lock when that site's week is locked -->
-                                                                        <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasSiteName}">
-                                                                            <Label Text="&#xf3c5;"
+                                                                        <!-- Grid (not a HorizontalStackLayout) so a long site name wraps inside the
+                                                                             card's middle column instead of running over the edit button -->
+                                                                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="4" IsVisible="{Binding HasSiteName}">
+                                                                            <Label Grid.Column="0"
+                                                                                   Text="&#xf3c5;"
                                                                                    FontFamily="FontAwesome"
                                                                                    FontSize="11"
                                                                                    TextColor="White"
-                                                                                   VerticalOptions="Center" />
-                                                                            <Label Text="{Binding SiteName}"
+                                                                                   VerticalOptions="Start"
+                                                                                   Margin="0,2,0,0" />
+                                                                            <Label Grid.Column="1"
+                                                                                   Text="{Binding SiteName}"
                                                                                    TextColor="White"
                                                                                    FontSize="12"
                                                                                    FontAttributes="Bold"
-                                                                                   LineBreakMode="TailTruncation"
-                                                                                   VerticalOptions="Center" />
-                                                                            <Label Text="&#xf023;"
+                                                                                   LineBreakMode="WordWrap"
+                                                                                   VerticalOptions="Start" />
+                                                                            <Label Grid.Column="2"
+                                                                                   Text="&#xf023;"
                                                                                    FontFamily="FontAwesome"
                                                                                    FontSize="11"
                                                                                    TextColor="White"
                                                                                    IsVisible="{Binding SiteLocked}"
-                                                                                   VerticalOptions="Center" />
-                                                                        </HorizontalStackLayout>
+                                                                                   VerticalOptions="Start"
+                                                                                   Margin="0,2,0,0" />
+                                                                        </Grid>
 
                                                                         <!-- Line 1: Name -->
                                                                         <Label Text="{Binding DisplayName}" 
