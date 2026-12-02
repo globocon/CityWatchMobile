@@ -1,3 +1,4 @@
+using C4iSytemsMobApp.Helpers;
 using C4iSytemsMobApp.Interface;
 using C4iSytemsMobApp.Models;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -33,6 +34,15 @@ namespace C4iSytemsMobApp
             _guardApiServices = IPlatformApplication.Current.Services.GetService<IGuardApiServices>();
             
             BindingContext = this;
+
+            // P9 Issue 66 - "HR Records & Roster Only": no site is signed in, so show only the guard's
+            // own shifts on every site ("ROSTER - All Sites") and hide the Single Site / All Sites toggle.
+            if (GuardOnlySession.IsActive)
+            {
+                _isAllSitesView = true;
+                RosterViewToggleFrame.IsVisible = false;
+                ApplyRosterViewMode();
+            }
 
             // Start with the current week (Monday-based)
             _currentWeekStart = GetStartOfWeek(DateTime.Today);
@@ -334,8 +344,27 @@ namespace C4iSytemsMobApp
 
         private void OnHomeClicked(object sender, EventArgs e)
         {
+            // P9 Issue 66: opened from the "HR Records & Roster Only" menu - go back to it
+            if (GuardOnlySession.IsActive)
+            {
+                GuardMenuPage.Show();
+                return;
+            }
+
             var volumeService = IPlatformApplication.Current.Services.GetService<IVolumeButtonService>();
             Application.Current.MainPage = new MainPage(volumeService);
+        }
+
+        protected override bool OnBackButtonPressed()
+        {
+            // P9 Issue 66: device Back returns to the "HR Records & Roster Only" menu; otherwise unchanged
+            if (GuardOnlySession.IsActive)
+            {
+                GuardMenuPage.Show();
+                return true;
+            }
+
+            return base.OnBackButtonPressed();
         }
 
         private async void OnShiftTapped(object sender, EventArgs e)

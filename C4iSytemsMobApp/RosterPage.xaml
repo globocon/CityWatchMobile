@@ -82,7 +82,8 @@
         </Grid>
 
         <!-- P9 Issue 54: left = Single Site (default, this site's roster), right = All Sites (your shifts on every site) -->
-        <Frame Grid.Row="1"
+        <Frame x:Name="RosterViewToggleFrame"
+               Grid.Row="1"
                Padding="10,2"
                CornerRadius="10"
                HasShadow="False"

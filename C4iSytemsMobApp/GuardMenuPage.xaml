@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- P9 Issue 66 - "HR Records & Roster Only" menu, opened from the Guard Login page once the
+     guard's licence has been validated, without signing in to a site. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="C4iSytemsMobApp.GuardMenuPage">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,30,20,20"
+                             Spacing="20">
+
+            <Label Text="Menu"
+                   FontSize="20"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light=Black, Dark=White}"
+                   HorizontalOptions="Start" />
+
+            <Label x:Name="lblGuardName"
+                   FontSize="13"
+                   TextColor="{AppThemeBinding Light=Black, Dark=White}"
+                   HorizontalOptions="Start"
+                   IsVisible="False" />
+
+            <VerticalStackLayout Spacing="20"
+                                 HorizontalOptions="Center">
+
+                <Button x:Name="btnNotifications"
+                        Text="Notifications"
+                        WidthRequest="210"
+                        HeightRequest="45"
+                        Clicked="OnNotificationsClicked" />
+
+                <Button x:Name="btnHrRecords"
+                        Text="HR Records"
+                        WidthRequest="210"
+                        HeightRequest="45"
+                        Clicked="OnHrRecordsClicked" />
+
+                <Button x:Name="btnGuardRoster"
+                        Text="Guard Roster"
+                        WidthRequest="210"
+                        HeightRequest="45"
+                        Clicked="OnGuardRosterClicked" />
+
+                <Button x:Name="btnExit"
+                        Text="Exit"
+                        WidthRequest="210"
+                        HeightRequest="45"
+                        Clicked="OnExitClicked" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
