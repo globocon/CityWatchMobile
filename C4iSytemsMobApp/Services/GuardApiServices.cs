@@ -88,6 +88,7 @@ namespace C4iSytemsMobApp.Services
 
         public async Task<List<GuardComplianceAndLicense>?> GetHrRecordsOfGuard()
         {
+            GetSecureStorageValues(); // this service is a singleton: pick up the guard validated now, not the one at creation
             string apiUrl = $"{AppConfig.ApiBaseUrl}GuardSecurityNumber/GetGuardHrRecords?guardId={guardId}";
             HttpClient client = new HttpClient();
             client.BaseAddress = new Uri(AppConfig.ApiBaseUrl);
@@ -103,6 +104,7 @@ namespace C4iSytemsMobApp.Services
 
         public async Task<(bool isSuccess, string errorMessage)> ValidateGuardDocumentAccessPin(string pin)
         {
+            GetSecureStorageValues(); // singleton: check the PIN of the guard validated now
             string apiUrl = $"{AppConfig.ApiBaseUrl}GuardSecurityNumber/ValidateGuardPinForHrRecordAccess?guardId={guardId}&key={pin}";
             HttpClient client = new HttpClient();
             client.BaseAddress = new Uri(AppConfig.ApiBaseUrl);
@@ -281,6 +283,7 @@ namespace C4iSytemsMobApp.Services
         }
         public async Task<(bool AccessPermission, string message)> CheckIfPINSetForTheGuard()
         {
+            GetSecureStorageValues(); // singleton: HR Records entry point - use the guard validated now
             string apiUrl = $"{AppConfig.ApiBaseUrl}GuardSecurityNumber/CheckIfPINSetForTheGuard?guardId={guardId}";
             HttpClient client = new HttpClient();
             client.BaseAddress = new Uri(AppConfig.ApiBaseUrl);

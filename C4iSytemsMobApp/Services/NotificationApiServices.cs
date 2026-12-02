@@ -29,7 +29,10 @@ namespace C4iSytemsMobApp.Services
         /// The site the guard is signed in at. Zero is valid — it simply means "no site
         /// notifications", which is the right answer before a site has been selected.
         /// </summary>
+        // P9 Issue 66: in "HR Records & Roster Only" the guard has not signed in to a site (the
+        // picker may still hold one), so only the guard's own notifications are shown.
         private static int CurrentClientSiteId =>
+            C4iSytemsMobApp.Helpers.GuardOnlySession.IsActive ? 0 :
             int.TryParse(Preferences.Get("SelectedClientSiteId", "0"), out var siteId) ? siteId : 0;
 
         public async Task<(bool isSuccess, string message, List<GuardNotification> notifications)> GetNotificationsAsync()

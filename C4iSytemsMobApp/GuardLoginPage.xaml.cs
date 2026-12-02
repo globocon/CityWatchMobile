@@ -213,12 +213,30 @@ public partial class GuardLoginPage : ContentPage
         }
 
         LoadSavedNumbers(); // Reload preferences every time page appears
+
+        // P9 Issue 66: back from the "HR Records & Roster Only" menu - validate the same guard again
+        // so the client type / site pickers and "Access C4i System" are showing.
+        if (_resumeValidatedGuard)
+        {
+            _resumeValidatedGuard = false;
+            var licenseNumber = Preferences.Get("LicenseNumber", "");
+            if (!string.IsNullOrWhiteSpace(licenseNumber) && !isLoggedIn)
+            {
+                txtLicenseNumber.Text = licenseNumber;
+                _isNewGuard = Preferences.Get("IsNewGuard", false);
+                OnReadClicked(null, EventArgs.Empty);
+            }
+        }
     }
 
+    // P9 Issue 66: set when returning from GuardMenuPage (Exit)
+    private bool _resumeValidatedGuard;
 
-    public GuardLoginPage(ICrowdControlServices crowdControlServices, IScannerControlServices scannerControlServices)
+    public GuardLoginPage(ICrowdControlServices crowdControlServices, IScannerControlServices scannerControlServices, bool resumeValidatedGuard = false)
     {
         InitializeComponent();
+        GuardOnlySession.IsActive = false; // P9 Issue 66: only GuardMenuPage turns it on
+        _resumeValidatedGuard = resumeValidatedGuard;
         _httpClient = new HttpClient(); // Temporary fix
         NavigationPage.SetHasNavigationBar(this, false);
         _crowdControlServices = crowdControlServices;
@@ -870,6 +888,7 @@ public partial class GuardLoginPage : ContentPage
                 pickerPosition.IsVisible = true;
                 pickerCallsign.IsVisible = true;
                 btnEnterLogbook.IsVisible = true;
+                btnHrRosterOnly.IsVisible = true;
                 vslCalendarLiveEvents.IsVisible = true;
 
                 ToggleInstructionalTextVisibility();
@@ -906,6 +925,7 @@ public partial class GuardLoginPage : ContentPage
                 pickerPosition.IsVisible = false;
                 pickerCallsign.IsVisible = false;
                 btnEnterLogbook.IsVisible = false;
+                btnHrRosterOnly.IsVisible = false;
                 btnRegister.IsEnabled = true;
                 btnRegister.IsVisible = true;
                 vslCalendarLiveEvents.IsVisible = false;
@@ -1007,6 +1027,21 @@ public partial class GuardLoginPage : ContentPage
         {
             // never bounce a login over telemetry
         }
+    }
+
+    /// <summary>
+    /// P9 Issue 66 - "HR Records &amp; Roster Only": the validated guard opens a menu of Notifications,
+    /// HR Records and their Guard Roster without choosing a site or signing in to C4i.
+    /// </summary>
+    private void OnHrRosterOnlyClicked(object sender, EventArgs e)
+    {
+        if (!isLoggedIn) return; // guard not validated
+
+        // Release NFC the same way leaving for the login page does (it was set up in OnAppearing)
+        if (_nfcService.IsSupported && _nfcService.IsAvailable)
+            UnsubscribeFromNFCEvents();
+
+        GuardMenuPage.Show();
     }
 
     private async void OnEnterLogbookClicked(object sender, EventArgs e)
