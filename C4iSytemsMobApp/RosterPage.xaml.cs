@@ -13,6 +13,10 @@ namespace C4iSytemsMobApp
         private ObservableCollection<SiteRoster> _siteRosters;
         private HubConnection _hubConnection;
 
+        // P9 Issue 54 - Single Site (default) / All Sites toggle
+        private bool _isAllSitesView;
+        private int _loadVersion; // only the latest LoadRoster may update the page
+
         public ObservableCollection<SiteRoster> SiteRosters
         {
             get => _siteRosters;
@@ -66,14 +70,49 @@ namespace C4iSytemsMobApp
             }
         }
 
+        /// <summary>
+        /// P9 Issue 54: left = "ROSTER - Single Site" (this site's roster, or its linked sites, as before),
+        /// right = "ROSTER - All Sites" (the guard's own shifts on every site, with the site on each card).
+        /// </summary>
+        private void OnAllSitesToggled(object sender, ToggledEventArgs e)
+        {
+            _isAllSitesView = e.Value;
+            ApplyRosterViewMode();
+            LoadRoster(_currentWeekStart);
+        }
+
+        private void OnSingleSiteLabelTapped(object sender, EventArgs e) => AllSitesSwitch.IsToggled = false;
+
+        private void OnAllSitesLabelTapped(object sender, EventArgs e) => AllSitesSwitch.IsToggled = true;
+
+        private void ApplyRosterViewMode()
+        {
+            RosterTitleLabel.Text = _isAllSitesView ? "ROSTER - All Sites" : "ROSTER - Single Site";
+            SingleSiteLabel.FontAttributes = _isAllSitesView ? FontAttributes.None : FontAttributes.Bold;
+            AllSitesLabel.FontAttributes = _isAllSitesView ? FontAttributes.Bold : FontAttributes.None;
+
+            var activeColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
+            SingleSiteLabel.TextColor = _isAllSitesView ? Colors.Gray : activeColor;
+            AllSitesLabel.TextColor = _isAllSitesView ? activeColor : Colors.Gray;
+
+            NoRosterLabel.Text = _isAllSitesView ? "No shifts for you on any site this week" : "No roster exist";
+        }
+
         private async Task LoadRoster(DateTime startDate)
         {
+            int loadVersion = ++_loadVersion;
             GlobalLoading.IsRunning = true;
-            
+
             if (SiteRosters == null || SiteRosters.Count == 0)
             {
                 RosterContainer.IsVisible = false;
                 NoRosterLabel.IsVisible = false;
+            }
+
+            if (_isAllSitesView)
+            {
+                await LoadAllSitesRoster(startDate, loadVersion);
+                return;
             }
 
             try
@@ -143,6 +182,8 @@ namespace C4iSytemsMobApp
                     }
                 }
 
+                if (loadVersion != _loadVersion) return; // the view or week changed while this was loading
+
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     if (hasAnyRosters)
@@ -153,8 +194,11 @@ namespace C4iSytemsMobApp
                     }
                     else
                     {
+                        // NoRosterLabel sits inside RosterContainer, so the container must stay visible to show it;
+                        // clear the previous week's rosters so they are not left on screen.
+                        SiteRosters = new ObservableCollection<SiteRoster>();
                         NoRosterLabel.IsVisible = true;
-                        RosterContainer.IsVisible = false;
+                        RosterContainer.IsVisible = true;
                     }
                 });
             }
@@ -164,7 +208,67 @@ namespace C4iSytemsMobApp
             }
             finally
             {
-                GlobalLoading.IsRunning = false;
+                if (loadVersion == _loadVersion) GlobalLoading.IsRunning = false;
+            }
+        }
+
+        /// <summary>
+        /// P9 Issue 54 - "ROSTER - All Sites": the guard's own shifts for the week on every site, as one list
+        /// (no site bars). Each shift card shows its site; a shift on a locked site week cannot be changed.
+        /// </summary>
+        private async Task LoadAllSitesRoster(DateTime startDate, int loadVersion)
+        {
+            try
+            {
+                var roster = await _guardApiServices.GetGuardRosterAllSitesAsync(startDate);
+                if (loadVersion != _loadVersion) return; // the view or week changed while this was loading
+
+                bool hasShifts = roster != null && roster.Days.Any(d => d.Shifts != null && d.Shifts.Count > 0);
+
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    WeekRangeLabel.Text = roster?.WeekRange ?? "";
+                    StatusLabel.Text = "";  // each shift has its own site's status
+
+                    if (hasShifts)
+                    {
+                        foreach (var day in roster.Days)
+                        {
+                            day.PendingCount = day.Shifts?.Count(s => s.StatusCode == 0) ?? 0;
+                            day.AcceptedCount = day.Shifts?.Count(s => s.StatusCode == 1) ?? 0;
+                            day.OpenCount = day.Shifts?.Count(s => s.StatusCode == 2) ?? 0;
+                        }
+
+                        SiteRosters = new ObservableCollection<SiteRoster>
+                        {
+                            new SiteRoster
+                            {
+                                SiteId = 0,
+                                SiteName = "All Sites",
+                                ShowSiteBar = false,
+                                IsExpanded = true,
+                                Days = new ObservableCollection<RosterDay>(roster.Days)
+                            }
+                        };
+                        RosterContainer.IsVisible = true;
+                        NoRosterLabel.IsVisible = false;
+                    }
+                    else
+                    {
+                        SiteRosters = new ObservableCollection<SiteRoster>();
+                        // NoRosterLabel sits inside RosterContainer, so the container stays visible to show it
+                        RosterContainer.IsVisible = true;
+                        NoRosterLabel.IsVisible = true;
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Error", "Failed to load roster: " + ex.Message, "OK");
+            }
+            finally
+            {
+                if (loadVersion == _loadVersion) GlobalLoading.IsRunning = false;
             }
         }
 

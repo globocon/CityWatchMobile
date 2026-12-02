@@ -19,7 +19,7 @@
         </ResourceDictionary>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto"
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto"
           Padding="10,5,10,10"
           RowSpacing="10">
 
@@ -31,9 +31,13 @@
               Margin="0,0,0,5">
             
             <HorizontalStackLayout Grid.Column="0" Spacing="10" VerticalOptions="Center">
-                <Label Text="Roster"
-                       FontSize="24"
+                <!-- P9 Issue 54: "ROSTER - Single Site" / "ROSTER - All Sites", set by the toggle below -->
+                <Label x:Name="RosterTitleLabel"
+                       Text="ROSTER - Single Site"
+                       FontSize="20"
                        FontAttributes="Bold"
+                       VerticalOptions="Center"
+                       LineBreakMode="TailTruncation"
                        TextColor="{AppThemeBinding Light=Black, Dark=White}" />
                 
                 <HorizontalStackLayout Spacing="5" VerticalOptions="Center" Margin="10,0,0,0">
@@ -77,8 +81,43 @@
             </Frame>-->
         </Grid>
 
+        <!-- P9 Issue 54: left = Single Site (default, this site's roster), right = All Sites (your shifts on every site) -->
+        <Frame Grid.Row="1"
+               Padding="10,2"
+               CornerRadius="10"
+               HasShadow="False"
+               BackgroundColor="{AppThemeBinding Light=#F0F0F0, Dark=#1E1E1E}">
+            <HorizontalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+                <Label x:Name="SingleSiteLabel"
+                       Text="Single Site"
+                       FontSize="14"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=Black, Dark=White}">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnSingleSiteLabelTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+                <Switch x:Name="AllSitesSwitch"
+                        IsToggled="False"
+                        Toggled="OnAllSitesToggled"
+                        OnColor="{AppThemeBinding Light=#512bd4, Dark=#ac99ea}"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Show your shifts on all sites" />
+                <Label x:Name="AllSitesLabel"
+                       Text="All Sites"
+                       FontSize="14"
+                       VerticalOptions="Center"
+                       TextColor="Gray">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnAllSitesLabelTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+        </Frame>
+
         <!-- Week Navigation Controls -->
-        <Frame Grid.Row="1" 
+        <Frame Grid.Row="2" 
                Padding="2" 
                CornerRadius="10" 
                HasShadow="False"
@@ -117,7 +156,7 @@
         </Frame>
 
         <!-- Roster Content -->
-        <ScrollView Grid.Row="2">
+        <ScrollView Grid.Row="3">
             <VerticalStackLayout x:Name="RosterContainer" Spacing="5">
                 
                 <Label x:Name="NoRosterLabel"
@@ -255,6 +294,34 @@
 
                                                                     <!-- Shift Info (Vertical Stack like Web UI) -->
                                                                     <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                                        <!-- All Sites (P9 Issue 54): the shift's site; lock when that site's week is locked -->
+                                                                        <!-- Grid (not a HorizontalStackLayout) so a long site name wraps inside the
+                                                                             card's middle column instead of running over the edit button -->
+                                                                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="4" IsVisible="{Binding HasSiteName}">
+                                                                            <Label Grid.Column="0"
+                                                                                   Text="&#xf3c5;"
+                                                                                   FontFamily="FontAwesome"
+                                                                                   FontSize="11"
+                                                                                   TextColor="White"
+                                                                                   VerticalOptions="Start"
+                                                                                   Margin="0,2,0,0" />
+                                                                            <Label Grid.Column="1"
+                                                                                   Text="{Binding SiteName}"
+                                                                                   TextColor="White"
+                                                                                   FontSize="12"
+                                                                                   FontAttributes="Bold"
+                                                                                   LineBreakMode="WordWrap"
+                                                                                   VerticalOptions="Start" />
+                                                                            <Label Grid.Column="2"
+                                                                                   Text="&#xf023;"
+                                                                                   FontFamily="FontAwesome"
+                                                                                   FontSize="11"
+                                                                                   TextColor="White"
+                                                                                   IsVisible="{Binding SiteLocked}"
+                                                                                   VerticalOptions="Start"
+                                                                                   Margin="0,2,0,0" />
+                                                                        </Grid>
+
                                                                         <!-- Line 1: Name -->
                                                                         <Label Text="{Binding DisplayName}" 
                                                                                TextColor="White" 
@@ -343,7 +410,7 @@
         </ScrollView>
 
         <!-- Footer / Placeholder -->
-        <Label Grid.Row="3" 
+        <Label Grid.Row="4" 
                Text="C4i System" 
                HorizontalOptions="Center" 
                FontSize="10" 
@@ -355,6 +422,6 @@
                          Color="{AppThemeBinding Light=#512bd4, Dark=#ac99ea}"
                          VerticalOptions="Center"
                          HorizontalOptions="Center"
-                         Grid.RowSpan="4" />
+                         Grid.RowSpan="5" />
     </Grid>
 </ContentPage>
