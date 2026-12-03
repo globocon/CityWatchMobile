@@ -1035,6 +1035,9 @@ public partial class GuardLoginPage : ContentPage
     {
         btnEnterLogbook.BackgroundColor = Colors.Gray;
         btnEnterLogbook.IsEnabled = false;
+        // P9 Issue 66: no "HR Records & Roster Only" while signing in; enabled again only if the sign-in fails
+        bool signedIn = false;
+        SetHrRosterOnlyEnabled(false);
         loadingIndicator.IsVisible = true;
         loadingIndicator.IsRunning = true;
         UpdateInfoLabel("");
@@ -1628,6 +1631,8 @@ public partial class GuardLoginPage : ContentPage
                         Application.Current.MainPage = new MainPage(volumeButtonService);
                     }
 
+                    signedIn = true; // moved on to the guard's home page
+
                     //Application.Current.MainPage = new MainPage();
                     // await Shell.Current.GoToAsync("//Multimedia");
                     //await DisplayAlert("Success", "Guard successfully logged in.", "OK");
@@ -1652,7 +1657,18 @@ public partial class GuardLoginPage : ContentPage
             loadingIndicator.IsVisible = false;
             loadingIndicator.IsRunning = false;
             lblloadinginfo.IsVisible = false;
+
+            // Any validation message, missing GPS / NFC, failed login or exception: let the guard use it again
+            if (!signedIn)
+                SetHrRosterOnlyEnabled(true);
         }
+    }
+
+    /// <summary>P9 Issue 66: enables/disables "HR Records &amp; Roster Only", dimming it while disabled.</summary>
+    private void SetHrRosterOnlyEnabled(bool enabled)
+    {
+        btnHrRosterOnly.IsEnabled = enabled;
+        btnHrRosterOnly.Opacity = enabled ? 1.0 : 0.5;
     }
 
 
