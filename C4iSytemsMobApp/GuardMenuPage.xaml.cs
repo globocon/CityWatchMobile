@@ -13,8 +13,8 @@ namespace C4iSytemsMobApp;
 ///   Notifications - the guard's own notifications (no site notices; see NotificationApiServices),
 ///   HR Records    - the guard's HR records, behind the same PIN check as the home screen drawer,
 ///   Guard Roster  - the guard's shifts on every site ("ROSTER - All Sites").
-/// Exit goes back to the Guard Login page with the guard re-validated, ready to pick a client
-/// type / site and Access C4i System.
+/// Exit goes back to the same Guard Login page the guard came from, still validated and with
+/// every picker as they left it, ready to Access C4i System.
 /// </summary>
 public partial class GuardMenuPage : ContentPage
 {
@@ -117,22 +117,45 @@ public partial class GuardMenuPage : ContentPage
         return true;
     }
 
-    /// <summary>Opens this menu. Used by the Guard Login page and by the HR / Roster / Notifications pages' Home and Back.</summary>
+    /// <summary>
+    /// The Guard Login page the menu was opened from. Exit shows this same instance again, so the
+    /// guard's client type, site, patrol car toggle, position and callsign are exactly as they left
+    /// them (a new page would restore toggle / position / callsign from the last Access C4i sign-in).
+    /// </summary>
+    private static GuardLoginPage? _returnPage;
+
+    /// <summary>Opens the menu from the Guard Login page, remembering that page for Exit.</summary>
+    public static void Open(GuardLoginPage returnPage)
+    {
+        _returnPage = returnPage;
+        Show();
+    }
+
+    /// <summary>Opens this menu. Used by Open and by the HR / Roster / Notifications pages' Home and Back.</summary>
     public static void Show()
     {
         Application.Current.MainPage = new GuardMenuPage();
     }
 
     /// <summary>
-    /// Back to the Guard Login page with the same guard re-validated, so the client type / site
-    /// pickers and "Access C4i System" are showing again. A new GuardLoginPage clears GuardOnlySession.
+    /// Back to the Guard Login page the guard came from, with the guard still validated and every
+    /// picker as they left it, ready to Access C4i System.
     /// </summary>
     public static void ReturnToGuardLogin()
     {
         GuardOnlySession.IsActive = false;
 
-        var crowdControlServices = IPlatformApplication.Current.Services.GetService<ICrowdControlServices>();
-        var scannerControlServices = IPlatformApplication.Current.Services.GetService<IScannerControlServices>();
-        Application.Current.MainPage = new GuardLoginPage(crowdControlServices, scannerControlServices, resumeValidatedGuard: true);
+        var returnPage = _returnPage;
+        _returnPage = null;
+
+        if (returnPage == null)
+        {
+            // Shouldn't happen (the menu is only reached from the Guard Login page): start a fresh one
+            var crowdControlServices = IPlatformApplication.Current.Services.GetService<ICrowdControlServices>();
+            var scannerControlServices = IPlatformApplication.Current.Services.GetService<IScannerControlServices>();
+            returnPage = new GuardLoginPage(crowdControlServices, scannerControlServices);
+        }
+
+        Application.Current.MainPage = returnPage;
     }
 }
