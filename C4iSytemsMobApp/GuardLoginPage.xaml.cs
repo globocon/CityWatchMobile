@@ -212,31 +212,17 @@ public partial class GuardLoginPage : ContentPage
             }
         }
 
-        LoadSavedNumbers(); // Reload preferences every time page appears
-
-        // P9 Issue 66: back from the "HR Records & Roster Only" menu - validate the same guard again
-        // so the client type / site pickers and "Access C4i System" are showing.
-        if (_resumeValidatedGuard)
-        {
-            _resumeValidatedGuard = false;
-            var licenseNumber = Preferences.Get("LicenseNumber", "");
-            if (!string.IsNullOrWhiteSpace(licenseNumber) && !isLoggedIn)
-            {
-                txtLicenseNumber.Text = licenseNumber;
-                _isNewGuard = Preferences.Get("IsNewGuard", false);
-                OnReadClicked(null, EventArgs.Empty);
-            }
-        }
+        // Reload saved licence numbers every time the page appears - except when the guard is already
+        // validated (P9 Issue 66: back from the "HR Records & Roster Only" menu, this same page is shown
+        // again with its pickers as the guard left them; the licence box and suggestions stay as they are).
+        if (!isLoggedIn)
+            LoadSavedNumbers();
     }
 
-    // P9 Issue 66: set when returning from GuardMenuPage (Exit)
-    private bool _resumeValidatedGuard;
-
-    public GuardLoginPage(ICrowdControlServices crowdControlServices, IScannerControlServices scannerControlServices, bool resumeValidatedGuard = false)
+    public GuardLoginPage(ICrowdControlServices crowdControlServices, IScannerControlServices scannerControlServices)
     {
         InitializeComponent();
         GuardOnlySession.IsActive = false; // P9 Issue 66: only GuardMenuPage turns it on
-        _resumeValidatedGuard = resumeValidatedGuard;
         _httpClient = new HttpClient(); // Temporary fix
         NavigationPage.SetHasNavigationBar(this, false);
         _crowdControlServices = crowdControlServices;
@@ -1041,7 +1027,8 @@ public partial class GuardLoginPage : ContentPage
         if (_nfcService.IsSupported && _nfcService.IsAvailable)
             UnsubscribeFromNFCEvents();
 
-        GuardMenuPage.Show();
+        // Exit from the menu shows this same page again (re-initialising NFC in OnAppearing)
+        GuardMenuPage.Open(this);
     }
 
     private async void OnEnterLogbookClicked(object sender, EventArgs e)
