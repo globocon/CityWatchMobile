@@ -85,7 +85,13 @@ namespace C4iSytemsMobApp.Models
         public decimal SellRate { get; set; }
         public decimal BuyRate { get; set; }
 
-        public bool IsEditable { get; set; } 
+        // Roster "All Sites" (P9 Issue 54): the shift's site, shown on the card, and whether that site's
+        // week is locked (Invoiced / Paid / Cancelled). Not set for the Single Site roster.
+        public string SiteName { get; set; }
+        public bool SiteLocked { get; set; }
+        public bool HasSiteName => !string.IsNullOrEmpty(SiteName);
+
+        public bool IsEditable { get; set; }
         public string DisplayName => (ReliefGuardId != null && ReliefGuardId > 0) ? ReliefGuardName : GuardName;
         public string DisplayLicense => (ReliefGuardId != null && ReliefGuardId > 0) ? ReliefGuardLicense : GuardLicense;
         public string DisplayIcon => (ReliefGuardId != null && ReliefGuardId > 0) ? "R" : "\uf007";

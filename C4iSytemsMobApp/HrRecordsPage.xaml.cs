@@ -246,8 +246,27 @@ public partial class HrRecordsPage : ContentPage
 
     private async void OnHomeClicked(object sender, EventArgs e)
     {
+        // P9 Issue 66: opened from the "HR Records & Roster Only" menu - go back to it
+        if (C4iSytemsMobApp.Helpers.GuardOnlySession.IsActive)
+        {
+            GuardMenuPage.Show();
+            return;
+        }
+
         var volumeButtonService = IPlatformApplication.Current.Services.GetService<IVolumeButtonService>();
         Application.Current.MainPage = new MainPage(volumeButtonService);
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        // P9 Issue 66: device Back returns to the "HR Records & Roster Only" menu; otherwise unchanged
+        if (C4iSytemsMobApp.Helpers.GuardOnlySession.IsActive)
+        {
+            GuardMenuPage.Show();
+            return true;
+        }
+
+        return base.OnBackButtonPressed();
     }
 
     private async void OnAddComplianceClicked(object sender, TappedEventArgs e)

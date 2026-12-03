@@ -24,6 +24,7 @@ namespace C4iSytemsMobApp.Interface
         // Roster Management
         Task<LinkedSitesResponse?> GetLinkedSitesAsync(int siteId);
         Task<WeeklyRoster?> GetGuardRosterAsync(DateTime startDate, DateTime endDate, int? specificSiteId = null);
+        Task<WeeklyRoster?> GetGuardRosterAllSitesAsync(DateTime startDate); // P9 Issue 54 - Roster "All Sites"
         Task<(bool isSuccess, string message)> UpdateShiftStatusAsync(RosterStatusUpdateModel model);
     }
 }

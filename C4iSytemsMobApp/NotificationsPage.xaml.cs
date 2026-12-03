@@ -186,6 +186,13 @@ public partial class NotificationsPage : ContentPage
        and Home land in the same place. */
     private static void GoHome()
     {
+        // P9 Issue 66: opened from the "HR Records & Roster Only" menu - go back to it
+        if (C4iSytemsMobApp.Helpers.GuardOnlySession.IsActive)
+        {
+            GuardMenuPage.Show();
+            return;
+        }
+
         var volumeButtonService = IPlatformApplication.Current.Services.GetService<IVolumeButtonService>();
         Application.Current.MainPage = new MainPage(volumeButtonService);
     }

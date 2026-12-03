@@ -236,6 +236,18 @@
                     Clicked="OnEnterLogbookClicked"
                     IsVisible="False" />
 
+            <!-- P9 Issue 66: HR Records / Notifications / Roster for the guard, without signing in to a site -->
+            <Button x:Name="btnHrRosterOnly"
+                    Text="HR Records &amp; Roster Only"
+                    BackgroundColor="#4D4D4D"
+                    TextColor="White"
+                    BorderColor="#6B8E6B"
+                    BorderWidth="1"
+                    FontSize="16"
+                    Margin="0,30,0,0"
+                    Clicked="OnHrRosterOnlyClicked"
+                    IsVisible="False" />
+
 
             <!-- HR Status Indicators -->
             <HorizontalStackLayout x:Name="hrStatusLayout"
