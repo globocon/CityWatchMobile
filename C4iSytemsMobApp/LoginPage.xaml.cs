@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Reflection;
+using C4iSytemsMobApp.Helpers;
 using C4iSytemsMobApp.Interface;
 using C4iSytemsMobApp.Services;
+using C4iSytemsMobApp.Views;
 using Microsoft.Maui.Devices.Sensors;
 
 namespace C4iSytemsMobApp;
@@ -90,14 +92,18 @@ public partial class LoginPage : ContentPage
 
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
         {
-            await DisplayAlert("Error", "Please enter a username and password.", "OK");
+            await this.ShowMessageAsync(new FriendlyMessage("Details missing",
+                "Please enter both your username and password.", MessageKind.Warning));
+            (string.IsNullOrEmpty(username) ? usernameEntry : passwordEntry).Focus();
             return;
         }
 
         // Prevent admin users from logging in
         if (username.Equals("cwsadmin", StringComparison.OrdinalIgnoreCase))
         {
-            await DisplayAlert("Error", "Admin login not allowed.", "OK");
+            await this.ShowMessageAsync(new FriendlyMessage("Admin sign-in not available",
+                "Administrator accounts can't sign in to the mobile app. Please use the C4i web portal instead.",
+                MessageKind.Info));
             return;
         }
 
@@ -118,7 +124,8 @@ public partial class LoginPage : ContentPage
         }
         else
         {
-            await DisplayAlert("Error", loginResponse.ErrorMessage, "OK");
+            await this.ShowMessageAsync(loginResponse.FriendlyError ?? FriendlyMessages.ServerProblem);
+            passwordEntry.Focus();
         }
     }
 
@@ -161,14 +168,15 @@ public partial class LoginPage : ContentPage
                 }
                 else
                 {
-                    string errorMessage = await response.Content.ReadAsStringAsync();
-                    return new LoginResponse { IsSuccess = false, ErrorMessage = errorMessage };
+                    var friendly = await FriendlyMessages.ForUserLoginAsync(response);
+                    return new LoginResponse { IsSuccess = false, ErrorMessage = friendly.Message, FriendlyError = friendly };
                 }
             }
         }
         catch (Exception ex)
         {
-            return new LoginResponse { IsSuccess = false, ErrorMessage = "Network error: " + ex.Message + ". Please ensure you are online and have an internet connection" };
+            var friendly = FriendlyMessages.FromException(ex);
+            return new LoginResponse { IsSuccess = false, ErrorMessage = friendly.Message, FriendlyError = friendly };
         }
     }
 
@@ -287,4 +295,8 @@ public class LoginResponse
     public string Role { get; set; }
     public bool IsSuccess { get; set; }
     public string ErrorMessage { get; set; }
+
+    // Set on failure; shown in the message popup. Not part of the server response.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public FriendlyMessage FriendlyError { get; set; }
 }
