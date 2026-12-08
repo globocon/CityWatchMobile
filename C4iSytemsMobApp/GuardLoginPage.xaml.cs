@@ -771,9 +771,9 @@ public partial class GuardLoginPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(licenseNumber))
         {
-            lblGuardName.Text = "Please enter a license number.";
-            lblGuardName.TextColor = Colors.Red;
-            lblGuardName.IsVisible = true;
+            lblGuardName.IsVisible = false;
+            await this.ShowMessageAsync(FriendlyMessages.LicenceRequired);
+            txtLicenseNumber.Focus();
             return;
         }
 
@@ -784,10 +784,9 @@ public partial class GuardLoginPage : ContentPage
 
             if (!response.IsSuccessStatusCode)
             {
-                string errorResponse = await response.Content.ReadAsStringAsync();
-                lblGuardName.Text = $"{errorResponse ?? "Error: Invalid License Number."}";
-                lblGuardName.TextColor = Colors.Red;
-                lblGuardName.IsVisible = true;
+                lblGuardName.IsVisible = false;
+                await this.ShowMessageAsync(await FriendlyMessages.ForLicenceCheckAsync(response));
+                txtLicenseNumber.Focus();
                 return;
             }
 
@@ -795,9 +794,9 @@ public partial class GuardLoginPage : ContentPage
 
             if (guardData == null || guardData.GuardId <= 0)
             {
-                lblGuardName.Text = "Invalid License Number";
-                lblGuardName.TextColor = Colors.Red;
-                lblGuardName.IsVisible = true;
+                lblGuardName.IsVisible = false;
+                await this.ShowMessageAsync(FriendlyMessages.LicenceNotRecognised);
+                txtLicenseNumber.Focus();
                 return;
             }
 
@@ -920,10 +919,10 @@ public partial class GuardLoginPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Error", "Network error: " + ex.Message + ". Please ensure you are online and have an internet connection", "OK");
+            await this.ShowMessageAsync(FriendlyMessages.FromException(ex));
         }
     }
-       
+
     private void SetLedColor(BoxView led, string status)
     {
         switch (status?.Trim().ToLower())
@@ -1050,7 +1049,7 @@ public partial class GuardLoginPage : ContentPage
             string guardIdString = Preferences.Get("GuardId", "");
             if (string.IsNullOrWhiteSpace(guardIdString) || !int.TryParse(guardIdString, out int guardId) || guardId <= 0)
             {
-                await DisplayAlert("Error", "Guard ID not found. Please validate the License Number first.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Licence not checked", "Please enter your licence number and tap Login before continuing.", MessageKind.Warning));
                 return;
             }
 
@@ -1076,7 +1075,7 @@ public partial class GuardLoginPage : ContentPage
 
             if (isInvalid)
             {
-                await DisplayAlert("Validation Error", "Please select a valid Client Type.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Select a client type", "Please choose your client type to continue.", MessageKind.Warning));
                 return;
             }
 
@@ -1084,7 +1083,7 @@ public partial class GuardLoginPage : ContentPage
             // Validate Client Site
             if (pickerClientSite.SelectedItem == null || pickerClientSite.SelectedItem.ToString().Trim().Equals("Select", StringComparison.OrdinalIgnoreCase))
             {
-                await DisplayAlert("Validation Error", "Please select a valid Client Site.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Select a client site", "Please choose the client site you are working at.", MessageKind.Warning));
                 return;
             }
 
@@ -1092,7 +1091,7 @@ public partial class GuardLoginPage : ContentPage
             string clientSiteIdString = Preferences.Get("SelectedClientSiteId", "");
             if (string.IsNullOrWhiteSpace(clientSiteIdString) || !int.TryParse(clientSiteIdString, out int clientSiteId) || clientSiteId <= 0)
             {
-                await DisplayAlert("Validation Error", "Please select a valid Client Site.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Select a client site", "Please choose the client site you are working at.", MessageKind.Warning));
                 return;
             }
 
@@ -1107,11 +1106,9 @@ public partial class GuardLoginPage : ContentPage
             if (selectedPositionItem == null || selectedPositionItem.Id <= 0
                 || selectedPositionItem.Name == "Select" || selectedPositionItem.Name == "- Select -")
             {
-                await DisplayAlert("Validation Error",
-                    switchPatrolCar.IsToggled
-                        ? "Mobile Patrol Car is ON: please select your car under Position."
-                        : "Please select your Position.",
-                    "OK");
+                await this.ShowMessageAsync(switchPatrolCar.IsToggled
+                    ? new FriendlyMessage("Select your patrol car", "Mobile Patrol Car is on. Please choose your car under Position.", MessageKind.Warning)
+                    : new FriendlyMessage("Select your position", "Please choose your position to continue.", MessageKind.Warning));
                 return;
             }
 
@@ -1125,7 +1122,7 @@ public partial class GuardLoginPage : ContentPage
                 {
                     if (string.IsNullOrEmpty(SelectedCallsign) || SelectedCallsign == "- Select -" || SelectedCallsignObj == null)
                     {
-                        await DisplayAlert("Validation Error", "Mobile Patrol Car is ON: please select your Callsign.", "OK");
+                        await this.ShowMessageAsync(new FriendlyMessage("Select your callsign", "Mobile Patrol Car is on. Please choose your callsign.", MessageKind.Warning));
                         return;
                     }
                 }
@@ -1163,7 +1160,7 @@ public partial class GuardLoginPage : ContentPage
                 string userIdString = Preferences.Get("UserId", "");
             if (string.IsNullOrWhiteSpace(userIdString) || !int.TryParse(userIdString, out int userId) || userId <= 0)
             {
-                await DisplayAlert("Error", "Valid User ID is missing. Please select your name.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Account details missing", "Your sign-in details couldn't be found. Please go back to the first screen and sign in again.", MessageKind.Warning));
                 return;
             }
 
@@ -1177,7 +1174,7 @@ public partial class GuardLoginPage : ContentPage
             }
             else
             {
-                await DisplayAlert("Location Error", "GPS coordinates not available. Please ensure location services are enabled.", "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Location unavailable", "We couldn't get your location. Please make sure Location is turned on for this device.", MessageKind.Warning));
                 var _gpsLocation = await PermissionService.CheckAndGetGpsLocationAsync();
                 if (string.IsNullOrEmpty(_gpsLocation))
                     return;
@@ -1191,9 +1188,9 @@ public partial class GuardLoginPage : ContentPage
                told how to fix it at the source. */
             if (_hasGpsLocationPermission && !PermissionService.HasPreciseLocation())
             {
-                await DisplayAlert("Precise Location required",
-                    "Precise location is required for patrol tracking. Please enable Precise Location for CityWatch in Settings > Apps > CityWatch > Permissions > Location.",
-                    "OK");
+                await this.ShowMessageAsync(new FriendlyMessage("Turn on precise location",
+                    "Patrol tracking needs your precise location. Go to Settings > Apps > CityWatch > Permissions > Location and turn on Use precise location.",
+                    MessageKind.Warning));
             }
 
             PostActivityRequest request = new PostActivityRequest()
@@ -1614,14 +1611,13 @@ public partial class GuardLoginPage : ContentPage
                 }
                 else
                 {
-                    string errorMessage = await response.Content.ReadAsStringAsync();
-                    await DisplayAlert("Error", $"Guard login failed: {errorMessage}", "OK");
+                    await this.ShowMessageAsync(await FriendlyMessages.ForGuardSignInAsync(response));
                 }
             }
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Error", $"An error occurred: {ex.Message}", "OK");
+            await this.ShowMessageAsync(FriendlyMessages.FromException(ex));
         }
         finally
         {

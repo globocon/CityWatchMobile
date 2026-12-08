@@ -254,6 +254,7 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
 
             ClientSites.Clear();
             var _clientSites = await _scanDataDbService.GetIrClientSitesLocalListByTypeId(clientTypeId);
+            _clientSites = _clientSites?.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
             var response = _mapper.Map<List<DropdownItemWithAddress>>(_clientSites);
 
             foreach (var site in response ?? new List<DropdownItemWithAddress>())
@@ -520,7 +521,8 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
             {
                 _currentClientSite = clientSite;
                 clientAddressEntry.Text = clientSite.Address; //
-                ShowClientTypeAndSite = clientSite.MobAppShowClientTypeandSite;
+                // PCAR sign-in: always show the pickers and search so an IR can be raised for any site
+                ShowClientTypeAndSite = clientSite.MobAppShowClientTypeandSite || App.TourMode == C4iSytemsMobApp.Enums.PatrolTouringMode.PCAR;
                 selectedGPS = clientSite.Gps;
             }
             else
