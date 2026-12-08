@@ -169,8 +169,10 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
                 _selectedClientType = value;
                 OnPropertyChanged(nameof(SelectedClientType));
 
-                // Load client sites when a client type is selected
-                LoadClientSites(value?.Id ?? 0);
+                // Load client sites when a client type is selected (the site search loads them itself,
+                // then selects the site, so it switches this off while it sets the type)
+                if (!_suppressSiteLoadOnTypeChange)
+                    LoadClientSites(value?.Id ?? 0);
             }
         }
     }
@@ -214,7 +216,9 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
             await LoadClientAreas(clientSite.Id);
         }
     }
-    private async void LoadClientSites(int clientTypeId)
+    private async void LoadClientSites(int clientTypeId) => await LoadClientSitesAsync(clientTypeId);
+
+    private async Task LoadClientSitesAsync(int clientTypeId)
     {
         if (clientTypeId == 0)
             return;
@@ -252,6 +256,7 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
 
             ClientSites.Clear();
             var _clientSites = await _scanDataDbService.GetIrClientSitesLocalListByTypeId(clientTypeId);
+            _clientSites = _clientSites?.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
             var response = _mapper.Map<List<DropdownItemWithAddress>>(_clientSites);
 
             foreach (var site in response ?? new List<DropdownItemWithAddress>())
@@ -281,6 +286,134 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
     }
 
 
+
+    #region Client site search (same as the web Incident Register's client site search)
+
+    /// <summary>Matches shown under the search box: tapping one selects its Client Type and Client Site.</summary>
+    public ObservableCollection<ClientSiteSearchResult> ClientSiteSearchResults { get; } = new();
+
+    private const int ClientSiteSearchMinLength = 3;
+    private const int ClientSiteSearchMaxResults = 30;
+    private List<ClientSitesLocal> _irClientSitesForSearch; // the offline IR client site list, read once
+    private bool _suppressSiteLoadOnTypeChange;
+
+    /// <summary>
+    /// Like the web page: once 3+ characters including a letter are typed, list the client sites whose
+    /// name or address contains the text, each with its client type. Searches the offline IR client
+    /// site list (the same sites the Client Type / Client Site pickers offer), so it works offline.
+    /// </summary>
+    private async void OnClientSiteSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var term = e.NewTextValue?.Trim() ?? string.Empty;
+
+        if (term.Length < ClientSiteSearchMinLength || !term.Any(char.IsLetter))
+        {
+            HideClientSiteSearchResults();
+            return;
+        }
+
+        try
+        {
+            _irClientSitesForSearch ??= await _scanDataDbService.GetIrClientSitesLocalList() ?? new List<ClientSitesLocal>();
+
+            // The user may have kept typing while the list was read
+            if (!string.Equals(clientSiteSearchEntry.Text?.Trim(), term, StringComparison.Ordinal))
+                return;
+
+            var typeNames = ClientTypes.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First().Name);
+
+            var allMatches = _irClientSitesForSearch
+                .Where(s => !string.IsNullOrWhiteSpace(s.Name) && s.Name != "Select"
+                            && (s.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                || (!string.IsNullOrEmpty(s.Address) && s.Address.Contains(term, StringComparison.OrdinalIgnoreCase))))
+                .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            ClientSiteSearchResults.Clear();
+            foreach (var site in allMatches.Take(ClientSiteSearchMaxResults))
+            {
+                typeNames.TryGetValue(site.TypeId, out var typeName);
+                ClientSiteSearchResults.Add(new ClientSiteSearchResult
+                {
+                    Id = site.Id,
+                    TypeId = site.TypeId,
+                    Name = site.Name,
+                    TypeName = typeName ?? string.Empty,
+                    Address = site.Address ?? string.Empty
+                });
+            }
+
+            clientSiteSearchResultsFrame.IsVisible = ClientSiteSearchResults.Count > 0;
+            clientSiteSearchStatusLabel.Text = allMatches.Count == 0
+                ? "No client site found"
+                : allMatches.Count > ClientSiteSearchMaxResults
+                    ? $"Showing {ClientSiteSearchMaxResults} of {allMatches.Count} matches - type more to narrow it down"
+                    : string.Empty;
+            clientSiteSearchStatusLabel.IsVisible = !string.IsNullOrEmpty(clientSiteSearchStatusLabel.Text);
+        }
+        catch (Exception ex)
+        {
+            HideClientSiteSearchResults();
+            clientSiteSearchStatusLabel.Text = $"Unable to search client sites. {ex.Message}";
+            clientSiteSearchStatusLabel.IsVisible = true;
+        }
+    }
+
+    /// <summary>Selects the tapped site's Client Type, loads that type's sites, then selects the site.</summary>
+    private async void OnClientSiteSearchResultTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not ClientSiteSearchResult result)
+            return;
+
+        try
+        {
+            var clientType = ClientTypes.FirstOrDefault(t => t.Id == result.TypeId);
+            if (clientType == null)
+            {
+                await DisplayAlert("Client Site", $"The client type for '{result.Name}' is not available on this device.", "OK");
+                return;
+            }
+
+            if (!ReferenceEquals(SelectedClientType, clientType))
+            {
+                _suppressSiteLoadOnTypeChange = true;
+                try { SelectedClientType = clientType; }
+                finally { _suppressSiteLoadOnTypeChange = false; }
+
+                await LoadClientSitesAsync(clientType.Id);
+            }
+            else if (!ClientSites.Any(s => s.Id == result.Id))
+            {
+                await LoadClientSitesAsync(clientType.Id);
+            }
+
+            var site = ClientSites.FirstOrDefault(s => s.Id == result.Id);
+            if (site == null)
+            {
+                await DisplayAlert("Client Site", $"'{result.Name}' could not be selected.", "OK");
+                return;
+            }
+
+            SelectedClientSite = site; // sets the client address and loads the site's areas
+
+            // Done: clear the search (this hides the results)
+            clientSiteSearchEntry.Text = string.Empty;
+            clientSiteSearchEntry.Unfocus();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Client Site", $"Unable to select the client site. {ex.Message}", "OK");
+        }
+    }
+
+    private void HideClientSiteSearchResults()
+    {
+        ClientSiteSearchResults.Clear();
+        clientSiteSearchResultsFrame.IsVisible = false;
+        clientSiteSearchStatusLabel.IsVisible = false;
+    }
+
+    #endregion
 
     private async void LoadDropdownData()
     {
@@ -390,7 +523,8 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
             {
                 _currentClientSite = clientSite;
                 clientAddressEntry.Text = clientSite.Address; //
-                ShowClientTypeAndSite = clientSite.MobAppShowClientTypeandSite;
+                // PCAR sign-in: always show the pickers and search so an IR can be raised for any site
+                ShowClientTypeAndSite = clientSite.MobAppShowClientTypeandSite || App.TourMode == C4iSytemsMobApp.Enums.PatrolTouringMode.PCAR;
                 selectedGPS = clientSite.Gps;
             }
             else
@@ -2242,6 +2376,19 @@ public class DropdownItemWithAddress
     public int Id { get; set; }
     public string Name { get; set; }
     public string Address { get; set; }
+}
+
+/// <summary>A client site search match on the Incident Report page.</summary>
+public class ClientSiteSearchResult
+{
+    public int Id { get; set; }
+    public int TypeId { get; set; }
+    public string Name { get; set; }
+    public string TypeName { get; set; }
+    public string Address { get; set; }
+
+    /// <summary>"Client type · address", as the second line of the match.</summary>
+    public string Detail => string.Join(" · ", new[] { TypeName, Address }.Where(x => !string.IsNullOrWhiteSpace(x)));
 }
 
 
