@@ -544,8 +544,13 @@ public partial class GuardLoginPage : ContentPage
         }
     }
 
+    // Bumped on every LoadPositionsData call so a slower, older request (e.g. the patrol-car
+    // list asked for by the restored toggle) can't overwrite the list asked for after it.
+    private int _positionsLoadVersion;
+
     private async Task LoadPositionsData(bool isPatrolCar = false)
     {
+        var loadVersion = Interlocked.Increment(ref _positionsLoadVersion);
         try
         {
             var url = $"{AppConfig.ApiBaseUrl}GuardSecurityNumber/GetOfficerPositions?isPatrolCar={isPatrolCar}";
@@ -555,7 +560,12 @@ public partial class GuardLoginPage : ContentPage
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                if (loadVersion != _positionsLoadVersion)
+                    return; // a newer list was asked for
+
                 Positions.Clear();
+                // Don't keep a position from the other list (e.g. a patrol car on a normal site)
+                SelectedPosition = null;
                 Positions.Add(new DropdownItem { Id = -1, Name = "- Select -" });
                 foreach (var pos in response.Where(p => p.Name != "Select" && p.Name != "- Select -").OrderBy(p => p.Name))
                     Positions.Add(pos);
@@ -735,6 +745,16 @@ public partial class GuardLoginPage : ContentPage
 
         slPatrolCarToggle.IsVisible = false;
         pickerCallsign.IsVisible = false;
+
+        /* Not a PCAR/INSP site: the hidden Mobile Patrol Car switch must be off too. It is
+           restored from the last login (IsPatrolCar), so after a PCAR login it came back ON
+           and kept the Position list on patrol cars (and the saved car selected) for a normal
+           site. Turning it off reloads the normal positions via OnPatrolCarToggled.
+           Only once a site is actually chosen: while the site list reloads the site is briefly
+           null, and a PCAR guard's remembered toggle must survive that. */
+        if (_selectedClientSite != null && switchPatrolCar.IsToggled)
+            switchPatrolCar.IsToggled = false;
+
         return false;
     }
 
@@ -988,7 +1008,8 @@ public partial class GuardLoginPage : ContentPage
     private async void OnPatrolCarToggled(object sender, ToggledEventArgs e)
     {
         bool isPatrolCar = e.Value;
-        pickerCallsign.IsVisible = true;
+        // Callsign is a PCAR/INSP site field: follow the toggle's own visibility (CheckForPCAR)
+        pickerCallsign.IsVisible = slPatrolCarToggle.IsVisible;
         ToggleInstructionalTextVisibility();
         await LoadPositionsData(isPatrolCar);
     }
