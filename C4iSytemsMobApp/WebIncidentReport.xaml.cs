@@ -47,10 +47,6 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
     private string deviceid;
     private string selectedGPS;
 
-    // The web form's job time is an optional <input type="time">; a MAUI TimePicker always
-    // holds a value, so track whether it was actually set to tell "entered" from "untouched".
-    private TimeSpan _jobTimeInitial;
-    private bool _jobTimeEntered;
 
 
     private ClientSite _currentClientSite;
@@ -612,9 +608,6 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
         reportDatePickerOffsite.Date = DateTime.Today;
         reportTimePickerOffsite.Time = DateTime.Now.TimeOfDay;
 
-        _jobTimeInitial = JobTimePicker.Time;
-        JobTimePicker.PropertyChanged += OnJobTimePickerPropertyChanged;
-
         var tapGesture = new TapGestureRecognizer();
         tapGesture.Tapped += (s, e) => ToggleDropdown();
         DropdownBorder.GestureRecognizers.Add(tapGesture);
@@ -629,21 +622,26 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
         _reusedReport = reusedReport;
     }
 
-    private void OnJobTimePickerPropertyChanged(object sender, PropertyChangedEventArgs e)
+    private void OnSetJobTimeCheckBoxChanged(object sender, CheckedChangedEventArgs e)
     {
-        if (e.PropertyName == TimePicker.TimeProperty.PropertyName &&
-            JobTimePicker.Time != _jobTimeInitial)
-        {
-            _jobTimeEntered = true;
-        }
+        bool isSet = e.Value;
+
+        JobTimePicker.IsVisible = isSet;
+        jobTimeNotSetLabel.IsVisible = !isSet;
     }
 
     /// <summary>
-    /// Job time as the web form posts it ("HH:mm"), or null when it was never entered.
+    /// Job time as the web form posts it ("HH:mm"), or null when it was not set.
+    ///
+    /// This is the dispatch time: it becomes Desp. Time on the patrol report, and Resp. Time
+    /// is derived from it. A TimePicker always holds a value, so the checkbox - not the
+    /// picker - is what says the guard answered.
     /// </summary>
     private string GetJobTime()
     {
-        return _jobTimeEntered ? JobTimePicker.Time.ToString(@"hh\:mm") : null;
+        return setJobTimeCheckBox?.IsChecked == true
+            ? JobTimePicker.Time.ToString(@"hh\:mm")
+            : null;
     }
 
     /// <summary>
@@ -784,9 +782,8 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
                 if (TimeSpan.TryParse(reusedReport.DateLocation.JobTime, out var parsedTime))
                 {
                     JobTimePicker.Time = parsedTime;
-                    // The reused report carried a job time, so it counts as entered even when it
-                    // happens to equal the picker's starting value.
-                    _jobTimeEntered = true;
+                    // The reused report carried a job time, so show it as set.
+                    setJobTimeCheckBox.IsChecked = true;
                 }
                 else
                 {
@@ -1303,6 +1300,47 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
                 return;
             }
 
+            /* A dispatched job carries the control room's job number and the time the job was
+               given out. Both end up on the patrol report: the job number is Control Room Job
+               No. and feeds OccurrenceNo and the serial number, the job time is Desp. Time,
+               and Resp. Time is derived from it. Left blank they stay blank - the report is
+               written up hours later and nobody can reconstruct when the job went out.
+
+               Required only when the report is BOTH a Patrol Car one and a response to an
+               alarm or emergency, which is what "dispatched" means here. The Register page
+               asks for the job number on any Patrol Car report (jobNumberIsValid), but a
+               patrol car also writes up self-initiated reports - a routine patrol, a report
+               to CWS - that no one dispatched and that have neither number nor time. Of the
+               33 November reports with no dispatch time, the only three with no job number
+               were exactly those: no alarm, notified by "No One (Myself)" or "Patrolling
+               Guard". Requiring it of them would block a report that is already correct.
+
+               The job time is not required on the Register page at all. It is here because
+               the two forms differ: the web field is an empty <input type="time"> that shows
+               it is unanswered, while a TimePicker always shows a time, so without the
+               checkbox beside it "left alone" and "answered" look identical to the guard. */
+            var isAlarmOrEmergency = (chkAlarmActive?.IsChecked ?? false)
+                || (chkAlarmDisabled?.IsChecked ?? false)
+                || (chkEmergencyServices?.IsChecked ?? false);
+            var isDispatchedJob = isPatrolCar && isAlarmOrEmergency;
+
+            var jobNumber = JobNumberEntry?.Text ?? string.Empty;
+
+            if (isDispatchedJob && string.IsNullOrWhiteSpace(jobNumber))
+            {
+                await DisplayAlert("Validation Error",
+                    "Please fill \"job number\" (J:) - it is required for an alarm or emergency response.", "OK");
+                return;
+            }
+
+            if (isDispatchedJob && string.IsNullOrWhiteSpace(jobTime))
+            {
+                await DisplayAlert("Validation Error",
+                    "Please set the dispatch time (T:) - tick the box beside it and choose the time the job was given to you.",
+                    "OK");
+                return;
+            }
+
             if (uploadedServerFileNames == null || uploadedServerFileNames.Count == 0)
             {
                 bool confirm = await DisplayAlert(
@@ -1390,7 +1428,7 @@ public partial class WebIncidentReport : ContentPage, INotifyPropertyChanged
                     ReportDate = reportDateTime,
                     ReimbursementNo = reimbursementNoCheckBox?.IsChecked ?? false,
                     ReimbursementYes = reimbursementYesCheckBox?.IsChecked ?? false,
-                    JobNumber = JobNumberEntry?.Text ?? string.Empty,
+                    JobNumber = jobNumber,
                     JobTime = jobTime,
                     Duration = duration,
                     Travel = travel,
