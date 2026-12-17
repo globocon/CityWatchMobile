@@ -103,9 +103,17 @@ public static class FriendlyMessages
 
     // ---------- Exceptions ----------
 
-    public static FriendlyMessage FromException(Exception ex)
+    /// <param name="context">
+    /// Where this was caught, e.g. "GuardLogin". Recorded with the entry so one reference
+    /// names both the failure and the step it happened in.
+    /// </param>
+    public static FriendlyMessage FromException(Exception ex, string context = "App")
     {
         Debug.WriteLine($"[FriendlyMessages] {ex}");
+
+        // Written before the message is chosen, so a timed-out or offline attempt is on
+        // record too - those are the ones a guard reports as "it just won't let me in".
+        var reference = AppLog.Error(context, ex);
 
         return ex switch
         {
@@ -114,8 +122,18 @@ public static class FriendlyMessages
                 "The server took too long to respond. Check your connection and try again."),
             System.Net.Sockets.SocketException => NoConnection,
             _ when Connectivity.Current.NetworkAccess != NetworkAccess.Internet => NoConnection,
+
+            /* Everything else lands here with nothing to tell the guard and nothing to tell
+               whoever they report it to. The reference and the exception's own type name are
+               the smallest thing that makes the report actionable - and they survive the way
+               these are actually escalated, which is a photo of this screen. */
             _ => new("Something went wrong",
-                "An unexpected problem occurred. Please try again. If it keeps happening, contact your supervisor.")
+                "An unexpected problem occurred. Please try again." + Environment.NewLine +
+                Environment.NewLine +
+                "If it keeps happening, give your supervisor this code:" + Environment.NewLine +
+                (reference is null
+                    ? $"{ex?.GetType().Name}"
+                    : $"{reference} · {ex?.GetType().Name}"))
         };
     }
 

@@ -939,7 +939,7 @@ public partial class GuardLoginPage : ContentPage
         }
         catch (Exception ex)
         {
-            await this.ShowMessageAsync(FriendlyMessages.FromException(ex));
+            await this.ShowMessageAsync(FriendlyMessages.FromException(ex, "LicenceCheck"));
         }
     }
 
@@ -1638,7 +1638,7 @@ public partial class GuardLoginPage : ContentPage
         }
         catch (Exception ex)
         {
-            await this.ShowMessageAsync(FriendlyMessages.FromException(ex));
+            await this.ShowMessageAsync(FriendlyMessages.FromException(ex, "GuardLogin"));
         }
         finally
         {
