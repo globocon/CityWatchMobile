@@ -1,0 +1,2 @@
+- Line endings are normalized by git through `.gitattributes`; do not convert line endings by hand.
+- Put files to ship with the app under `C4iSytemsMobApp/Resources/Raw/`, including subfolders.
