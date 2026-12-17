@@ -437,14 +437,29 @@
                             <Entry x:Name="JobNumberEntry"
                                    Placeholder="Enter Job Number" />
                         </HorizontalStackLayout>
-                        <!-- Job Time Input -->
+                        <!-- Job Time Input (the dispatch time on the patrol report).
+                             A TimePicker always shows a time, so on its own there is no way to
+                             tell "not set" from a real answer. The checkbox is that answer,
+                             the same way the Incident Date / Time is handled above. -->
 
-                        <HorizontalStackLayout Spacing="5">
+                        <HorizontalStackLayout Spacing="5"
+                                               VerticalOptions="Center">
                             <Label Text="T:"
                                    VerticalOptions="Center"
                                    FontSize="14" />
+                            <CheckBox x:Name="setJobTimeCheckBox"
+                                      CheckedChanged="OnSetJobTimeCheckBoxChanged"
+                                      IsChecked="False"
+                                      VerticalOptions="Center" />
                             <TimePicker x:Name="JobTimePicker"
-                                        Format="HH:mm" />
+                                        Format="HH:mm"
+                                        IsVisible="False"
+                                        VerticalOptions="Center" />
+                            <Label x:Name="jobTimeNotSetLabel"
+                                   Text="Dispatch time not set"
+                                   VerticalOptions="Center"
+                                   FontSize="14"
+                                   TextColor="Gray" />
                         </HorizontalStackLayout>
                         <!-- Patrol Label -->
 
