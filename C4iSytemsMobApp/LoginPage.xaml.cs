@@ -171,7 +171,7 @@ public partial class LoginPage : ContentPage
         }
         catch (Exception ex)
         {
-            var friendly = FriendlyMessages.FromException(ex);
+            var friendly = FriendlyMessages.FromException(ex, "UserLogin");
             return new LoginResponse { IsSuccess = false, ErrorMessage = friendly.Message, FriendlyError = friendly };
         }
     }
