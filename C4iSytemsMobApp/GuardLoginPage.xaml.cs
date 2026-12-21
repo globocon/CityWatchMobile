@@ -1190,8 +1190,30 @@ public partial class GuardLoginPage : ContentPage
             var _hasGpsLocationPermission = await PermissionService.CheckIfHasLocationPermission();
             if (_hasGpsLocationPermission)
             {
-                var _gpsLocation = await PermissionService.CheckAndGetGpsLocationAsync();
-                gpsCoordinates = _gpsLocation;
+                /* Permission granted is not the same as the device's Location switch being on.
+                   With it off, Geolocation threw FeatureNotEnabledException straight past this
+                   line into the catch-all, and the guard was shown "Something went wrong" - no
+                   mention of the one setting that would have let them in. */
+                var gpsAttempt = await PermissionService.TryGetGpsLocationAsync();
+
+#if ANDROID
+                /* Android only. The App Store expects an app to stay usable for someone who
+                   never grants location, so iOS must not be stopped over it and carries on
+                   with no coordinates, exactly as before.
+
+                   Only this case stops a sign-in. Coming back empty for any other reason - no
+                   fix yet indoors, a cold GPS - carries on as it always has, since the guard
+                   cannot act on it and the sign-in used to go through. */
+                if (gpsAttempt.LocationTurnedOff)
+                {
+                    await this.ShowMessageAsync(new FriendlyMessage("Turn on Location",
+                        "Location is switched off on this device. Turn it on in your phone's settings, then try again.",
+                        MessageKind.Warning));
+                    return;
+                }
+#endif
+
+                gpsCoordinates = gpsAttempt.Coordinates;
             }
             else
             {
