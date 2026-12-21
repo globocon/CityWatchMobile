@@ -1,4 +1,5 @@
 ﻿
+using C4iSytemsMobApp.Helpers;
 
 namespace C4iSytemsMobApp.Services
 {
@@ -94,11 +95,24 @@ namespace C4iSytemsMobApp.Services
         }
 
 
-        public static async Task<string> CheckAndGetGpsLocationAsync()
+        /// <summary>
+        /// One attempt at a fix, with every way Geolocation can fail turned into "no location".
+        ///
+        /// Granting the permission is not the same as the device's Location switch being on.
+        /// With that switch off, Geolocation.GetLocationAsync throws FeatureNotEnabledException,
+        /// and nothing in the app caught it: on the sign-in screen it reached the catch-all and
+        /// became "Something went wrong", which told the guard nothing about the one setting
+        /// they had to change. GetLocationAsync can also throw for no hardware, a revoked
+        /// permission or a timeout, and it is awaited from about thirty places, nearly all of
+        /// them bare, so it is held here rather than at each call.
+        ///
+        /// LocationTurnedOff separates "turn Location on" from "no fix yet", which a caller
+        /// should not treat the same: the first is the guard's to fix, the second is a basement
+        /// or a cold GPS and may come good on its own.
+        /// </summary>
+        public static async Task<(string Coordinates, bool LocationTurnedOff)> TryGetGpsLocationAsync()
         {
-            var _LocationString = "";
-            var _CheckPermission = await CheckIfHasLocationPermission();
-            if (_CheckPermission)
+            try
             {
                 var location = await Geolocation.GetLocationAsync(new GeolocationRequest
                 {
@@ -106,39 +120,47 @@ namespace C4iSytemsMobApp.Services
                     Timeout = TimeSpan.FromSeconds(10)
                 });
 
-                if (location != null)
-                {
-                    Preferences.Set("GpsCoordinates", location.Latitude.ToString() + ',' + location.Longitude.ToString());
-                    _LocationString = $"{location.Latitude.ToString()},{location.Longitude.ToString()}";
-                }                
-                return _LocationString;
-            }
+                if (location == null)
+                    return (string.Empty, false);
 
-            return _LocationString;
+                var coordinates = location.Latitude.ToString() + ',' + location.Longitude.ToString();
+                Preferences.Set("GpsCoordinates", coordinates);
+                return (coordinates, false);
+            }
+            catch (FeatureNotEnabledException ex)
+            {
+                // Location switched off on the device.
+                AppLog.Error("Gps.LocationTurnedOff", ex);
+                return (string.Empty, true);
+            }
+            catch (Exception ex)
+            {
+                // No hardware, permission revoked mid-call, or no fix inside the timeout.
+                AppLog.Error("Gps.GetLocation", ex);
+                return (string.Empty, false);
+            }
+        }
+
+        public static async Task<string> CheckAndGetGpsLocationAsync()
+        {
+            if (!await CheckIfHasLocationPermission())
+                return string.Empty;
+
+            var (coordinates, _) = await TryGetGpsLocationAsync();
+            return coordinates;
         }
 
 
         public static async Task<string> GetGpsLocationWithOutCheckingPermissionAsync()
         {
-            var _LocationString = Preferences.Get("GpsCoordinates", "");
-            var _CheckPermission = await CheckLocationPermission();
-            if (_CheckPermission)
-            {
-                var location = await Geolocation.GetLocationAsync(new GeolocationRequest
-                {
-                    DesiredAccuracy = GeolocationAccuracy.Medium,
-                    Timeout = TimeSpan.FromSeconds(10)
-                });
+            // Falls back to the last fix this device recorded, as it always has.
+            var lastKnown = Preferences.Get("GpsCoordinates", "");
 
-                if (location != null)
-                {
-                    Preferences.Set("GpsCoordinates", location.Latitude.ToString() + ',' + location.Longitude.ToString());
-                    _LocationString = $"{location.Latitude.ToString()},{location.Longitude.ToString()}";
-                }
-                return _LocationString;
-            }
+            if (!await CheckLocationPermission())
+                return lastKnown;
 
-            return _LocationString;
+            var (coordinates, _) = await TryGetGpsLocationAsync();
+            return string.IsNullOrEmpty(coordinates) ? lastKnown : coordinates;
         }
 
         public static async Task<bool> CheckIfHasLocationPermission()
