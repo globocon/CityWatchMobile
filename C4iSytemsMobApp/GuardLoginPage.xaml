@@ -450,26 +450,7 @@
                                                    HorizontalOptions="FillAndExpand"
                                                    TextColor="{AppThemeBinding Light=Black, Dark=White}" />
                                         </Grid>
-                                        <HorizontalStackLayout Spacing="5">
-                                            <Label Text="Start Date: "
-                                                   FontSize="12"
-                                                   HorizontalTextAlignment="End"
-                                                   TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                                            <Label Text="{Binding FormattedStartDate}"
-                                                   FontSize="12"
-                                                   Margin="0,0,20,0"
-                                                   HorizontalTextAlignment="Start"
-                                                   TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                                            <Label Text="Expiry Date: "
-                                                   FontSize="12"
-                                                   HorizontalTextAlignment="End"
-                                                   TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                                            <Label Text="{Binding FormattedExpiryDate}"
-                                                   FontSize="12"
-                                                   HorizontalTextAlignment="Start"
-                                                   TextColor="{AppThemeBinding Light=Black, Dark=White}" />
-                                        </HorizontalStackLayout>
-
+                                        <!-- Issue 377 Part C: Start / Expiry dates no longer shown on the card -->
                                     </VerticalStackLayout>
                                 </Frame>
                             </VerticalStackLayout>

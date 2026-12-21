@@ -49,10 +49,6 @@
             <VerticalStackLayout Padding="5"
                                  Spacing="15">
 
-                <Button Text="Check for Updates..."
-                        Clicked="OnCheckForUpdatesClicked"
-                        FontAttributes="Bold" />
-
                 <Button Text="Add Tags"
                         Clicked="OnAddTagsClicked"
                         FontAttributes="Bold" />
