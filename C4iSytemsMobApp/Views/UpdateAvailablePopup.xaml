@@ -27,7 +27,7 @@
                    SemanticProperties.HeadingLevel="Level1"
                    TextColor="{AppThemeBinding Light=#212121, Dark=White}" />
 
-            <Grid ColumnDefinitions="Auto,*"
+            <Grid ColumnDefinitions="24,*"
                   ColumnSpacing="8"
                   Margin="0,0,12,0">
                 <!-- Android robot (Font Awesome Brands "android") -->
@@ -36,6 +36,7 @@
                        FontFamily="FontAwesomeBrands"
                        FontSize="20"
                        TextColor="#3DDC84"
+                       HorizontalOptions="Center"
                        VerticalOptions="Center"
                        SemanticProperties.Description="Android" />
                 <Label Grid.Column="1"
@@ -45,10 +46,24 @@
                        TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
             </Grid>
 
-            <Label x:Name="currentVersionLabel"
-                   FontSize="15"
-                   Margin="0,0,12,0"
-                   TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            <Grid ColumnDefinitions="24,*"
+                  ColumnSpacing="8"
+                  Margin="0,0,12,0">
+                <!-- This device (Font Awesome Solid "mobile-screen-button") -->
+                <Label Grid.Column="0"
+                       Text="&#xf3cd;"
+                       FontFamily="FontAwesome"
+                       FontSize="20"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       SemanticProperties.Description="This device" />
+                <Label Grid.Column="1"
+                       x:Name="currentVersionLabel"
+                       FontSize="15"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </Grid>
 
             <!-- Long release notes scroll, so the buttons always stay on screen -->
             <ScrollView x:Name="notesScroll"
