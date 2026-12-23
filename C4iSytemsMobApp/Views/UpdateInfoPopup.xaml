@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Issue 377 Part C - "Check for Updates" result when the guard is on the latest version:
+     Info / [Android] Server Version (x) / Your Current Version (x) / You are running on the latest version. / OK -->
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               x:Class="C4iSytemsMobApp.Views.UpdateInfoPopup"
+               Color="Transparent"
+               CanBeDismissedByTappingOutsideOfPopup="False">
+
+    <Border WidthRequest="300"
+            Padding="24,20,12,8"
+            StrokeThickness="0"
+            BackgroundColor="{AppThemeBinding Light=White, Dark=#2B2B2B}">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="4" />
+        </Border.StrokeShape>
+        <Border.Shadow>
+            <Shadow Brush="Black" Opacity="0.3" Radius="12" Offset="0,4" />
+        </Border.Shadow>
+
+        <VerticalStackLayout Spacing="8">
+
+            <Label Text="Info"
+                   FontSize="20"
+                   Margin="0,0,12,6"
+                   SemanticProperties.HeadingLevel="Level1"
+                   TextColor="{AppThemeBinding Light=#212121, Dark=White}" />
+
+            <HorizontalStackLayout Spacing="8">
+                <!-- Android robot (Font Awesome Brands "android") -->
+                <Label Text="&#xf17b;"
+                       FontFamily="FontAwesomeBrands"
+                       FontSize="20"
+                       TextColor="#3DDC84"
+                       VerticalOptions="Center"
+                       SemanticProperties.Description="Android" />
+                <Label x:Name="serverVersionLabel"
+                       FontSize="15"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </HorizontalStackLayout>
+
+            <Label x:Name="currentVersionLabel"
+                   FontSize="15"
+                   TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+
+            <Label Text="You are running on the latest version."
+                   FontSize="15"
+                   Margin="0,0,12,0"
+                   TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+
+            <Button Text="OK"
+                    HorizontalOptions="End"
+                    Margin="0,8,0,0"
+                    Padding="16,0"
+                    BackgroundColor="Transparent"
+                    BorderWidth="0"
+                    FontSize="15"
+                    TextColor="{AppThemeBinding Light=#212121, Dark=White}"
+                    Clicked="OnOkClicked" />
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>
