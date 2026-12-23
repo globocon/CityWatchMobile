@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Issue 377 Part C - "Update Available" prompt, same look as UpdateInfoPopup.
+     Closes with true for "Update Now" and false for "Later". -->
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               x:Class="C4iSytemsMobApp.Views.UpdateAvailablePopup"
+               Color="Transparent"
+               CanBeDismissedByTappingOutsideOfPopup="False">
+
+    <Border WidthRequest="300"
+            Padding="24,20,12,8"
+            StrokeThickness="0"
+            BackgroundColor="{AppThemeBinding Light=White, Dark=#2B2B2B}">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="4" />
+        </Border.StrokeShape>
+        <Border.Shadow>
+            <Shadow Brush="Black" Opacity="0.3" Radius="12" Offset="0,4" />
+        </Border.Shadow>
+
+        <VerticalStackLayout Spacing="8">
+
+            <Label Text="Update Available"
+                   FontSize="20"
+                   Margin="0,0,12,6"
+                   SemanticProperties.HeadingLevel="Level1"
+                   TextColor="{AppThemeBinding Light=#212121, Dark=White}" />
+
+            <Grid ColumnDefinitions="Auto,*"
+                  ColumnSpacing="8"
+                  Margin="0,0,12,0">
+                <!-- Android robot (Font Awesome Brands "android") -->
+                <Label Grid.Column="0"
+                       Text="&#xf17b;"
+                       FontFamily="FontAwesomeBrands"
+                       FontSize="20"
+                       TextColor="#3DDC84"
+                       VerticalOptions="Center"
+                       SemanticProperties.Description="Android" />
+                <Label Grid.Column="1"
+                       x:Name="latestVersionLabel"
+                       FontSize="15"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </Grid>
+
+            <Label x:Name="currentVersionLabel"
+                   FontSize="15"
+                   Margin="0,0,12,0"
+                   TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+
+            <!-- Long release notes scroll, so the buttons always stay on screen -->
+            <ScrollView x:Name="notesScroll"
+                        MaximumHeightRequest="220"
+                        Margin="0,8,12,0"
+                        IsVisible="False">
+                <Label x:Name="notesLabel"
+                       FontSize="15"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </ScrollView>
+
+            <HorizontalStackLayout HorizontalOptions="End"
+                                   Margin="0,8,0,0">
+                <Button Text="Later"
+                        Padding="16,0"
+                        BackgroundColor="Transparent"
+                        BorderWidth="0"
+                        FontSize="15"
+                        TextColor="{AppThemeBinding Light=#212121, Dark=White}"
+                        Clicked="OnLaterClicked" />
+                <Button Text="Update Now"
+                        Padding="16,0"
+                        BackgroundColor="Transparent"
+                        BorderWidth="0"
+                        FontSize="15"
+                        TextColor="{AppThemeBinding Light=#212121, Dark=White}"
+                        Clicked="OnUpdateNowClicked" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>

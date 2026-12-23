@@ -71,15 +71,12 @@ public partial class AppUpgradePage : ContentPage
                 MainThread.BeginInvokeOnMainThread(async () =>
                 {
                     await Task.Delay(1500); // give a moment for UI to load
-                    bool updateAvailable = await _appUpdateService.CheckForUpdateAsync();
-                    if (!updateAvailable)
-                    {
-                        // Hide loading overlay
-                        LoadingOverlay.IsVisible = false;
-                        // Redirect to login page
-                        //MainPage = new NavigationPage(loginPage);
-                        Application.Current.MainPage = new LoginPage();
-                    }
+                    await _appUpdateService.CheckForUpdateAsync();
+                    // Hide loading overlay
+                    LoadingOverlay.IsVisible = false;
+                    // Redirect to login page, also when the guard chose "Later"
+                    //MainPage = new NavigationPage(loginPage);
+                    Application.Current.MainPage = new LoginPage();
                 });
                  // Hide loading overlay
                 LoadingOverlay.IsVisible = false;
