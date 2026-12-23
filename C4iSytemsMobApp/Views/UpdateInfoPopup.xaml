@@ -40,13 +40,28 @@
                        VerticalOptions="Center"
                        TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
             </HorizontalStackLayout>
-
-            <Label x:Name="currentVersionLabel"
-                   FontSize="15"
-                   TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            
+            <Grid ColumnDefinitions="24,*"
+                  ColumnSpacing="8"
+                  Margin="0,0,12,0">
+                <!-- This device (Font Awesome Solid "mobile-screen-button") -->
+                <Label Grid.Column="0"
+                       Text="&#xf3cd;"
+                       FontFamily="FontAwesome"
+                       FontSize="20"
+                       TextColor="Blue"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       SemanticProperties.Description="This device" />
+                <Label Grid.Column="1"
+                       x:Name="currentVersionLabel"
+                       FontSize="15"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </Grid>
 
             <Label Text="You are running on the latest version."
-                   FontSize="15"
+                   FontSize="16"
                    Margin="0,0,12,0"
                    TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
 

@@ -54,7 +54,7 @@
                        Text="&#xf3cd;"
                        FontFamily="FontAwesome"
                        FontSize="20"
-                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}"
+                       TextColor="Blue"
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
                        SemanticProperties.Description="This device" />
