@@ -1,6 +1,7 @@
 ﻿using C4iSytemsMobApp.Interface;
 using C4iSytemsMobApp.Models;
 using C4iSytemsMobApp.Views;
+using CommunityToolkit.Maui.Views;
 using System;
 using System.Net.Http.Json;
 using Microsoft.Maui.ApplicationModel;
@@ -41,32 +42,11 @@ namespace C4iSytemsMobApp.Services
 
             if (latestVersion != currentVersion)
             {
-                string message = $"An active version ({latestVersion}) is available.\n" +
-                                 $"You are using {currentVersion}.";
-
-                if (!string.IsNullOrWhiteSpace(latestInfo.AppVersionNotes))
-                    message += $"\n\nWhat's new:\n{latestInfo.AppVersionNotes}";
-
-                bool update = await Application.Current.MainPage.DisplayAlert(
-                    "Update Available", message, "Update Now", "Later");
-
-                if (update){
+                // "Later" only closes the popup; an update is still available, so return true either way
+                if (await AskToUpdateAsync(Application.Current.MainPage, latestInfo, latestVersion, currentVersion))
                     await DownloadAndInstallApkAsync(latestInfo.AppDownloadUrl);
-                    return true;
-                }
-                else
-                {
-                    // User choose not to update
-                    // User declined the update
-                    await Application.Current.MainPage.DisplayAlert(
-                        "Update Required",
-                        "Cannot continue without update.",
-                        "Exit"
-                    );
-                    Android.OS.Process.KillProcess(Android.OS.Process.MyPid());
-                    return false;
-                }
-                    
+
+                return true;
             }
             else
             {
@@ -100,26 +80,22 @@ namespace C4iSytemsMobApp.Services
 
                 if (latestVersion != currentVersion)
                 {
-                    string message = $"An active version ({latestVersion}) is available.\n" +
-                                     $"You are using {currentVersion}.";
-
-                    if (!string.IsNullOrWhiteSpace(latestInfo.AppVersionNotes))
-                        message += $"\n\nWhat's new:\n{latestInfo.AppVersionNotes}";
-
                     // Use MainThread to show alert
                     MainThread.BeginInvokeOnMainThread(async () =>
                     {
-                        // Robustly get the current page on the UI thread
-                        var currentPage = Application.Current?.MainPage;
-                        if (currentPage != null)
+                        try
                         {
-                            bool update = await currentPage.DisplayAlert(
-                            "Update Available", message, "Update Now", "Later");
-
-                             if (update)
-                             {
-                                 await DownloadAndInstallApkAsync(latestInfo.AppDownloadUrl);
-                             }
+                            // Robustly get the current page on the UI thread
+                            var currentPage = Application.Current?.MainPage;
+                            if (currentPage != null &&
+                                await AskToUpdateAsync(currentPage, latestInfo, latestVersion, currentVersion))
+                            {
+                                await DownloadAndInstallApkAsync(latestInfo.AppDownloadUrl);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Update prompt failed: {ex}");
                         }
                     });
 
@@ -135,6 +111,13 @@ namespace C4iSytemsMobApp.Services
         }
 
 #if ANDROID
+    /// <summary>Shows the "Update Available" popup. True for "Update Now", false for "Later".</summary>
+    private static async Task<bool> AskToUpdateAsync(Page page, MobileAppUpgrade latestInfo, Version latestVersion, Version currentVersion)
+    {
+        var popup = new UpdateAvailablePopup(latestVersion.ToString(), currentVersion.ToString(), latestInfo.AppVersionNotes);
+        return await page.ShowPopupAsync(popup) is true;
+    }
+
     private async Task DownloadAndInstallApkAsync(string apkUrl)
     {
         var context = Android.App.Application.Context;
