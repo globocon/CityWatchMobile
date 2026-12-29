@@ -42,7 +42,7 @@
                         HeightRequest="45"
                         Clicked="OnGuardRosterClicked" />
 
-                <!-- Issue 377 Part C: moved here from the Settings menu -->
+                <!-- Issue 377 Part C: also on the Settings menu -->
                 <Button x:Name="btnCheckForUpdates"
                         Text="Check for Updates..."
                         WidthRequest="210"

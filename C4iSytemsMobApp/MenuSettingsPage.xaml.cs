@@ -9,10 +9,12 @@ public partial class MenuSettingsPage : ContentPage
 {
 
     private readonly IScannerControlServices _scannerControlServices;
+    private readonly IAppUpdateService _appUpdateService;
     public MenuSettingsPage()
     {
         InitializeComponent();
         _scannerControlServices = IPlatformApplication.Current.Services.GetService<IScannerControlServices>();
+        _appUpdateService = IPlatformApplication.Current.Services.GetService<IAppUpdateService>();
     }
 
     private void OnBackClicked(object sender, EventArgs e)
@@ -39,6 +41,12 @@ public partial class MenuSettingsPage : ContentPage
         var np = new MainPage(volumeButtonService, true);
         np._shouldOpenDrawerOnReturn = false;
         Application.Current.MainPage = np;
+    }
+
+    /// <summary>Issue 377 Part C: same check as the HR Records &amp; Roster Only menu.</summary>
+    private async void OnCheckForUpdatesClicked(object sender, EventArgs e)
+    {
+        await _appUpdateService.CheckForUpdateFromMenuAsync();
     }
 
     private async void OnAddTagsClicked(object sender, EventArgs e)

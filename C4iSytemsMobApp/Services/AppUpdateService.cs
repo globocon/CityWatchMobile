@@ -19,6 +19,7 @@ namespace C4iSytemsMobApp.Services
     public class AppUpdateService : IAppUpdateService
     {
         private readonly HttpClient _httpClient;
+        private bool _isMenuCheckRunning;
 
         public AppUpdateService()
         {
@@ -61,6 +62,38 @@ namespace C4iSytemsMobApp.Services
 #endif
             return false;
 
+        }
+
+
+        /// <summary>
+        /// Issue 377 Part C: shared by the "Check for Updates..." buttons on the Settings menu
+        /// (MenuSettingsPage) and the HR Records &amp; Roster Only menu (GuardMenuPage).
+        /// Shows UpdateAvailablePopup when there is an update, otherwise UpdateInfoPopup.
+        /// </summary>
+        public async Task CheckForUpdateFromMenuAsync()
+        {
+            // Ignore repeat taps while a check or its popup is open
+            if (_isMenuCheckRunning) return;
+            _isMenuCheckRunning = true;
+
+            try
+            {
+                bool updateAvailable = await CheckForUpdateAsync();
+                if (!updateAvailable)
+                {
+                    // No newer version: the server's version is the one the guard is running
+                    await Application.Current.MainPage.ShowPopupAsync(
+                        new UpdateInfoPopup(App.CurrentAppVersion, App.CurrentAppVersion));
+                }
+            }
+            catch (Exception ex)
+            {
+                await Application.Current.MainPage.DisplayAlert("Error", $"Failed to check for updates: {ex.Message}", "OK");
+            }
+            finally
+            {
+                _isMenuCheckRunning = false;
+            }
         }
 
 

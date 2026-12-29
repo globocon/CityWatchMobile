@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- Issue 377 Part C - "Check for Updates" result when the guard is on the latest version:
-     Info / [Android] Server Version (x) / Your Current Version (x) / You are running on the latest version. / OK -->
+     Info / [server] Server Version (x) / [Android] Your Current Version (x) / You are running on the latest version. / OK -->
 <toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
@@ -27,32 +27,37 @@
                    SemanticProperties.HeadingLevel="Level1"
                    TextColor="{AppThemeBinding Light=#212121, Dark=White}" />
 
-            <HorizontalStackLayout Spacing="8">
-                <!-- Android robot (Font Awesome Brands "android") -->
-                <Label Text="&#xf17b;"
-                       FontFamily="FontAwesomeBrands"
-                       FontSize="20"
-                       TextColor="#3DDC84"
-                       VerticalOptions="Center"
-                       SemanticProperties.Description="Android" />
-                <Label x:Name="serverVersionLabel"
-                       FontSize="15"
-                       VerticalOptions="Center"
-                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
-            </HorizontalStackLayout>
-            
             <Grid ColumnDefinitions="24,*"
                   ColumnSpacing="8"
                   Margin="0,0,12,0">
-                <!-- This device (Font Awesome Solid "mobile-screen-button") -->
+                <!-- Server (Font Awesome Solid "server") -->
                 <Label Grid.Column="0"
-                       Text="&#xf3cd;"
+                       Text="&#xf233;"
                        FontFamily="FontAwesome"
                        FontSize="20"
-                       TextColor="Blue"
+                       TextColor="{AppThemeBinding Light=#0069D9, Dark=#4DA3FF}"
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
-                       SemanticProperties.Description="This device" />
+                       SemanticProperties.Description="Server" />
+                <Label Grid.Column="1"
+                       x:Name="serverVersionLabel"
+                       FontSize="15"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light=#555555, Dark=#C8C8C8}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="24,*"
+                  ColumnSpacing="8"
+                  Margin="0,0,12,0">
+                <!-- Android robot (Font Awesome Brands "android") -->
+                <Label Grid.Column="0"
+                       Text="&#xf17b;"
+                       FontFamily="FontAwesomeBrands"
+                       FontSize="20"
+                       TextColor="#3DDC84"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       SemanticProperties.Description="Android" />
                 <Label Grid.Column="1"
                        x:Name="currentVersionLabel"
                        FontSize="15"
