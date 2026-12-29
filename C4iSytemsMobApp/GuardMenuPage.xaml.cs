@@ -109,11 +109,7 @@ public partial class GuardMenuPage : ContentPage
         }
     }
 
-    /// <summary>
-    /// Issue 377 Part C: moved here from the Settings menu (MenuSettingsPage). AppUpdateService only
-    /// needs the API base URL, so no site sign-in is required. When a newer version is on the server,
-    /// AppUpdateService shows its own "Update Available" prompt; otherwise the guard sees UpdateInfoPopup.
-    /// </summary>
+    /// <summary>Issue 377 Part C: same check as the Settings menu; needs no site sign-in.</summary>
     private async void OnCheckForUpdatesClicked(object sender, EventArgs e)
     {
         if (_isBusy) return;
@@ -121,17 +117,7 @@ public partial class GuardMenuPage : ContentPage
 
         try
         {
-            var appUpdateService = IPlatformApplication.Current.Services.GetService<IAppUpdateService>();
-            bool updateAvailable = await appUpdateService.CheckForUpdateAsync();
-            if (!updateAvailable)
-            {
-                // No newer version: the server's version is the one the guard is running
-                await this.ShowPopupAsync(new UpdateInfoPopup(App.CurrentAppVersion, App.CurrentAppVersion));
-            }
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert("Error", $"Failed to check for updates: {ex.Message}", "OK");
+            await IPlatformApplication.Current.Services.GetService<IAppUpdateService>().CheckForUpdateFromMenuAsync();
         }
         finally
         {
